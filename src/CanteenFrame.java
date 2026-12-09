@@ -39,7 +39,7 @@ public class CanteenFrame extends JFrame {
         sidebar.setPreferredSize(new Dimension(190, 650));
         sidebar.setLayout(new GridLayout(6, 1, 5, 5));
 
-        JLabel logo = new JLabel("  CANTEEN", JLabel.CENTER);
+        JLabel logo = new JLabel(" MU CANTEEN", JLabel.CENTER);
         logo.setForeground(Theme.WHITE);
         logo.setFont(Theme.title);
 
