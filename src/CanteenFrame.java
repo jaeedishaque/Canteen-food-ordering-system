@@ -3,13 +3,14 @@ import java.awt.*;
 import java.util.ArrayList;
 
 public class CanteenFrame extends JFrame {
+  ArrayList<Food> foods = new ArrayList<>();
+    ArrayList<Food> cart = new ArrayList<>();
+    ArrayList<Integer> quantities = new ArrayList<>();
 
-    ArrayList<Food> foods = new ArrayList<>();
-    ArrayList<String> cart = new ArrayList<>();
+    DefaultListModel<String> cartModel = new DefaultListModel<>();
+    JList<String> cartList = new JList<>(cartModel);
 
-    JTextArea cartArea;
     JLabel totalLabel;
-
     int total = 0;
 
     CanteenFrame() {
@@ -20,10 +21,6 @@ public class CanteenFrame extends JFrame {
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
-        getContentPane().setBackground(Theme.BACKGROUND);
-
-        // Food items
-
         foods.add(new Food("Burger", 150));
         foods.add(new Food("Pizza", 250));
         foods.add(new Food("Sandwich", 100));
@@ -33,38 +30,34 @@ public class CanteenFrame extends JFrame {
 
         // Sidebar
 
-        JPanel sidebar = new JPanel();
+        JPanel sidebar = new JPanel(new GridLayout(6, 1));
         sidebar.setBackground(Theme.NAVY);
         sidebar.setPreferredSize(new Dimension(190, 650));
-        sidebar.setLayout(new GridLayout(6, 1, 5, 5));
 
-        JLabel logo = new JLabel(" MU CANTEEN", JLabel.CENTER);
+        JLabel logo = new JLabel("MU CANTEEN", JLabel.CENTER);
         logo.setForeground(Theme.WHITE);
         logo.setFont(Theme.title);
-
         sidebar.add(logo);
 
-        JLabel menuText = new JLabel("  FOOD MENU");
-        menuText.setForeground(Theme.WHITE);
-        menuText.setFont(Theme.heading);
-
-        sidebar.add(menuText);
+        JLabel menu = new JLabel("FOOD MENU");
+        menu.setForeground(Theme.WHITE);
+        menu.setFont(Theme.heading);
+        sidebar.add(menu);
 
         add(sidebar, BorderLayout.WEST);
 
         // Main panel
 
-        JPanel mainPanel = new JPanel(new BorderLayout(15, 15));
-        mainPanel.setBackground(Theme.BACKGROUND);
-        mainPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        JPanel main = new JPanel(new BorderLayout(15, 15));
+        main.setBackground(Theme.BACKGROUND);
+        main.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
         JLabel heading = new JLabel("Welcome to Our Canteen");
         heading.setFont(Theme.title);
         heading.setForeground(Theme.NAVY);
+        main.add(heading, BorderLayout.NORTH);
 
-        mainPanel.add(heading, BorderLayout.NORTH);
-
-        // Food menu panel
+        // Food menu
 
         JPanel foodPanel = new JPanel(new GridLayout(3, 2, 15, 15));
         foodPanel.setBackground(Theme.BACKGROUND);
@@ -72,7 +65,6 @@ public class CanteenFrame extends JFrame {
         for (Food food : foods) {
 
             JPanel card = new JPanel(new GridLayout(3, 1, 5, 5));
-
             card.setBackground(Theme.WHITE);
             card.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
@@ -81,21 +73,18 @@ public class CanteenFrame extends JFrame {
             name.setForeground(Theme.NAVY);
 
             JLabel price = new JLabel("Price: ৳" + food.getPrice());
-            price.setFont(Theme.normal);
             price.setForeground(Theme.RED);
 
-            JButton addButton = Theme.createButton("Add to Cart");
-
-            addButton.addActionListener(e -> addToCart(food));
+            JButton button = Theme.createButton("Add to Cart");
+            button.addActionListener(e -> addToCart(food));
 
             card.add(name);
             card.add(price);
-            card.add(addButton);
-
+            card.add(button);
             foodPanel.add(card);
         }
 
-        mainPanel.add(foodPanel, BorderLayout.CENTER);
+        main.add(foodPanel, BorderLayout.CENTER);
 
         // Cart panel
 
@@ -106,48 +95,112 @@ public class CanteenFrame extends JFrame {
 
         JLabel cartHeading = new JLabel("Your Cart");
         cartHeading.setFont(Theme.heading);
-        cartHeading.setForeground(Theme.NAVY);
-
         cartPanel.add(cartHeading, BorderLayout.NORTH);
 
-        cartArea = new JTextArea();
-        cartArea.setFont(Theme.normal);
-        cartArea.setEditable(false);
+        cartPanel.add(new JScrollPane(cartList), BorderLayout.CENTER);
 
-        cartPanel.add(new JScrollPane(cartArea), BorderLayout.CENTER);
-
-        JPanel bottomPanel = new JPanel(new GridLayout(2, 1, 5, 10));
-        bottomPanel.setBackground(Theme.WHITE);
+        JPanel bottom = new JPanel(new GridLayout(4, 1, 5, 10));
+        bottom.setBackground(Theme.WHITE);
 
         totalLabel = new JLabel("Total: ৳0");
         totalLabel.setFont(Theme.heading);
-        totalLabel.setForeground(Theme.RED);
 
-        JButton orderButton = Theme.createButton("Place Order");
+        JButton minus = Theme.createButton("Minus Quantity");
+        JButton remove = Theme.createButton("Remove Order");
+        JButton order = Theme.createButton("Place Order");
 
-        orderButton.addActionListener(e -> placeOrder());
+        minus.addActionListener(e -> changeQuantity(-1));
+        remove.addActionListener(e -> removeItem());
+        order.addActionListener(e -> placeOrder());
 
-        bottomPanel.add(totalLabel);
-        bottomPanel.add(orderButton);
+        bottom.add(totalLabel);
+        bottom.add(minus);
+        bottom.add(remove);
+        bottom.add(order);
 
-        cartPanel.add(bottomPanel, BorderLayout.SOUTH);
+        cartPanel.add(bottom, BorderLayout.SOUTH);
+        main.add(cartPanel, BorderLayout.EAST);
 
-        mainPanel.add(cartPanel, BorderLayout.EAST);
-
-        add(mainPanel, BorderLayout.CENTER);
-
+        add(main, BorderLayout.CENTER);
         setVisible(true);
     }
 
-    // Add food to cart
+    // Add food
 
     void addToCart(Food food) {
 
-        cart.add(food.getName());
+        int i = -1;
 
-        total += food.getPrice();
+        for (int j = 0; j < cart.size(); j++) {
+            if (cart.get(j).getName().equals(food.getName())) {
+                i = j;
+                break;
+            }
+        }
 
-        cartArea.append(food.getName() + " - ৳" + food.getPrice() + "\n");
+        if (i == -1) {
+            cart.add(food);
+            quantities.add(1);
+        } else {
+            quantities.set(i, quantities.get(i) + 1);
+        }
+
+        updateCart();
+    }
+
+    // Change quantity
+
+    void changeQuantity(int amount) {
+
+        int i = cartList.getSelectedIndex();
+
+        if (i == -1) {
+            JOptionPane.showMessageDialog(this, "Select an item first!");
+            return;
+        }
+
+        quantities.set(i, quantities.get(i) + amount);
+
+        if (quantities.get(i) <= 0) {
+            cart.remove(i);
+            quantities.remove(i);
+        }
+
+        updateCart();
+    }
+
+    // Remove item
+
+    void removeItem() {
+
+        int i = cartList.getSelectedIndex();
+
+        if (i == -1) {
+            JOptionPane.showMessageDialog(this, "Select an item first!");
+            return;
+        }
+
+        cart.remove(i);
+        quantities.remove(i);
+        updateCart();
+    }
+
+    // Update cart
+
+    void updateCart() {
+
+        cartModel.clear();
+        total = 0;
+
+        for (int i = 0; i < cart.size(); i++) {
+
+            Food f = cart.get(i);
+            int q = quantities.get(i);
+            int subtotal = f.getPrice() * q;
+
+            total += subtotal;
+            cartModel.addElement(f.getName() + " x " + q + " = ৳" + subtotal);
+        }
 
         totalLabel.setText("Total: ৳" + total);
     }
@@ -157,24 +210,16 @@ public class CanteenFrame extends JFrame {
     void placeOrder() {
 
         if (cart.isEmpty()) {
-
             JOptionPane.showMessageDialog(this, "Your cart is empty!");
-
             return;
         }
 
-        JOptionPane.showMessageDialog(
-                this,
-                "Order Placed Successfully!\n\nTotal Bill: ৳" + total,
-                "Order Confirmation",
-                JOptionPane.INFORMATION_MESSAGE
-        );
+        JOptionPane.showMessageDialog(this,
+                "Order Placed Successfully!\n\nTotal Bill: ৳" + total);
 
         cart.clear();
-        cartArea.setText("");
-
-        total = 0;
-
-        totalLabel.setText("Total: ৳0");
+        quantities.clear();
+        updateCart();
     }
+
 }
